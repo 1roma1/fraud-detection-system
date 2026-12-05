@@ -14,6 +14,10 @@ class BaseModel(ABC):
         pass
 
     @abstractmethod
+    def log_model(self):
+        pass
+
+    @abstractmethod
     def save(self, path: Path):
         pass
 

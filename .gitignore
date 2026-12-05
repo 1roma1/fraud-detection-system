@@ -13,7 +13,12 @@ wheels/
 docs/
 notebooks/
 data/
+
+# Mlflow
 mlflow.db
+mlartifacts/
+
+# Ruff
 .ruff_cache/
 
 # AI

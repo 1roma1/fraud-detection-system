@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import mlflow
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 
@@ -15,6 +16,12 @@ class LogregModel(BaseModel):
 
     def predict_proba(self, features: np.ndarray) -> np.ndarray:
         return self.model.predict_proba(features)[:, 1]
+
+    def log_model(self):
+        return mlflow.sklearn.log_model(
+            sk_model=self.model,
+            artifact_path="model",
+        )
 
     def save(self, path: Path):
         pass

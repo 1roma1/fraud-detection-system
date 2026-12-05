@@ -36,3 +36,5 @@ class Experiment:
 
             mlflow.log_metrics(asdict(val_results))
             mlflow.log_metrics(asdict(eval_results))
+
+            model.log_model()
