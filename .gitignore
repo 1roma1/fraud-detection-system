@@ -13,6 +13,8 @@ wheels/
 docs/
 notebooks/
 data/
+mlflow.db
+.ruff_cache/
 
 # AI
 .claude/

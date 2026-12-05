@@ -1,8 +1,6 @@
-import json
 import kagglehub
-import polars as pl
 import pandera.polars as pa
-
+import polars as pl
 from kagglehub import KaggleDatasetAdapter
 
 SCHEMA = {
@@ -35,7 +33,10 @@ def preprocess_data(df: pl.DataFrame) -> pl.DataFrame:
         df.rename(lambda column: column.lower().replace(" ", "_").replace("?", ""))
         .with_columns(
             pl.col("is_fraud").replace({"No": 0, "Yes": 1}),
-            pl.col("amount").str.replace("$", "", literal=True).cast(pl.Float32).round(2),
+            pl.col("amount")
+            .str.replace("$", "", literal=True)
+            .cast(pl.Float32)
+            .round(2),
             pl.datetime(
                 pl.col("year"),
                 pl.col("month"),
@@ -72,26 +73,21 @@ raw_data_schema = pa.DataFrameSchema(
     {
         "User": pa.Column(int, pa.Check.ge(0)),
         "Card": pa.Column(int, pa.Check.ge(0)),
-
         "Year": pa.Column(int, pa.Check.between(1990, 2020)),
         "Month": pa.Column(int, pa.Check.between(1, 12)),
         "Day": pa.Column(int, pa.Check.between(1, 31)),
         "Time": pa.Column(str, pa.Check.str_matches(r"^(?:[01]\d|2[0-3]):[0-5]\d$")),
-
         "Amount": pa.Column(str, pa.Check.str_startswith("$")),
         "Use Chip": pa.Column(str),
-        
         "Merchant Name": pa.Column(int),
         "Merchant City": pa.Column(str),
         "Merchant State": pa.Column(str, nullable=True),
-
         "Zip": pa.Column(float, nullable=True),
         "MCC": pa.Column(int),
         "Errors?": pa.Column(str, nullable=True),
-
-        "Is Fraud?": pa.Column(str, pa.Check.isin("Yes", "No"))
+        "Is Fraud?": pa.Column(str, pa.Check.isin("Yes", "No")),
     },
-    strict=True
+    strict=True,
 )
 
 
@@ -99,21 +95,16 @@ prep_data_schema = pa.DataFrameSchema(
     {
         "user": pa.Column(int, pa.Check.ge(0)),
         "card": pa.Column(int, pa.Check.ge(0)),
-
         "timestamp": pa.Column(int, pa.Check.ge(0)),
-
         "amount": pa.Column(float, pa.Check.between(-1000, 15000)),
         "use_chip": pa.Column(str),
-        
         "merchant_name": pa.Column(int),
         "merchant_city": pa.Column(str),
         "merchant_state": pa.Column(str, nullable=True),
-
         "zip": pa.Column(int, nullable=True),
         "mcc": pa.Column(int),
         "errors": pa.Column(str, nullable=True),
-
-        "is_fraud": pa.Column(int, pa.Check.isin(0, 1))
+        "is_fraud": pa.Column(int, pa.Check.isin(0, 1)),
     },
-    strict=True
+    strict=True,
 )

@@ -1,0 +1,11 @@
+name: fraud-detection
+
+features:
+  columns:
+    - amount
+
+model:
+  name: logreg
+
+tracking:
+  uri: http://127.0.0.1:5000/
