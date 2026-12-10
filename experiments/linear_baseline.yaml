@@ -3,6 +3,7 @@ name: fraud-detection
 features:
   columns:
     - amount
+    - prev_calendar_day_sum
 
 model:
   name: logreg

@@ -1,23 +1,29 @@
 import os
 
+import polars as pl
+
 from src.training.config import DataConfig
-from src.training.data import ingest_data, preprocess_data, split_data
+from src.training.data import (
+    PREP_DATA_SCHEMA,
+    RAW_DATA_SCHEMA,
+    preprocess_data,
+    validate_data,
+)
 
 if __name__ == "__main__":
     config = DataConfig()
 
-    kaggle_data = ingest_data(config.kaggle_dataset, config.kaggle_file_path)
+    raw_data = pl.read_parquet(config.raw_dataset_path)
+    raw_validation_result = validate_data(raw_data, RAW_DATA_SCHEMA)
 
-    os.makedirs(config.raw_dataset_path.parent, exist_ok=True)
-    kaggle_data.write_parquet(config.raw_dataset_path)
+    if raw_validation_result == "Ok":
+        prep_data = preprocess_data(raw_data)
+        prep_validation_result = validate_data(prep_data, PREP_DATA_SCHEMA)
 
-    prep_data = preprocess_data(kaggle_data)
-    os.makedirs(config.prep_dataset_path.parent, exist_ok=True)
-    prep_data.write_parquet(config.prep_dataset_path)
-
-    train_data, test_data, simul_data = split_data(prep_data)
-
-    os.makedirs(config.train_dataset_path.parent, exist_ok=True)
-    train_data.write_parquet(config.train_dataset_path)
-    test_data.write_parquet(config.test_dataset_path)
-    simul_data.write_parquet(config.simul_dataset_path)
+        if prep_validation_result == "Ok":
+            os.makedirs(config.prep_dataset_path.parent, exist_ok=True)
+            prep_data.write_parquet(config.prep_dataset_path)
+        else:
+            print(prep_validation_result)
+    else:
+        print(raw_validation_result)

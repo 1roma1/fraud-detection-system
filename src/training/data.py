@@ -1,3 +1,5 @@
+import json
+
 import kagglehub
 import pandera.polars as pa
 import polars as pl
@@ -18,6 +20,47 @@ SCHEMA = {
 }
 
 
+RAW_DATA_SCHEMA = pa.DataFrameSchema(
+    {
+        "User": pa.Column(int, pa.Check.ge(0)),
+        "Card": pa.Column(int, pa.Check.ge(0)),
+        "Year": pa.Column(int, pa.Check.between(1990, 2020)),
+        "Month": pa.Column(int, pa.Check.between(1, 12)),
+        "Day": pa.Column(int, pa.Check.between(1, 31)),
+        "Time": pa.Column(str, pa.Check.str_matches(r"^(?:[01]\d|2[0-3]):[0-5]\d$")),
+        "Amount": pa.Column(str, pa.Check.str_startswith("$")),
+        "Use Chip": pa.Column(str),
+        "Merchant Name": pa.Column(int),
+        "Merchant City": pa.Column(str),
+        "Merchant State": pa.Column(str, nullable=True),
+        "Zip": pa.Column(float, nullable=True),
+        "MCC": pa.Column(int),
+        "Errors?": pa.Column(str, nullable=True),
+        "Is Fraud?": pa.Column(str, pa.Check.isin("Yes", "No")),
+    },
+    strict=True,
+)
+
+
+PREP_DATA_SCHEMA = pa.DataFrameSchema(
+    {
+        "user": pa.Column(int, pa.Check.ge(0)),
+        "card": pa.Column(int, pa.Check.ge(0)),
+        "timestamp": pa.Column(int, pa.Check.ge(0)),
+        "amount": pa.Column(float, pa.Check.between(-1000, 15000)),
+        "use_chip": pa.Column(str),
+        "merchant_name": pa.Column(int),
+        "merchant_city": pa.Column(str),
+        "merchant_state": pa.Column(str, nullable=True),
+        "zip": pa.Column(int, nullable=True),
+        "mcc": pa.Column(int),
+        "errors": pa.Column(str, nullable=True),
+        "is_fraud": pa.Column(int, pa.Check.isin(0, 1)),
+    },
+    strict=True,
+)
+
+
 def ingest_data(kaggle_dataset: str, kaggle_file_path: str) -> pl.DataFrame:
     lf = kagglehub.dataset_load(
         KaggleDatasetAdapter.POLARS,
@@ -26,6 +69,34 @@ def ingest_data(kaggle_dataset: str, kaggle_file_path: str) -> pl.DataFrame:
     )
 
     return lf.collect()
+
+
+def create_timestamp(df: pl.DataFrame) -> pl.DataFrame:
+    return df.with_columns(
+        pl.datetime(
+            pl.col("Year"),
+            pl.col("Month"),
+            pl.col("Day"),
+            pl.col("Time").str.split(":").list.get(0).cast(pl.Int32),
+            pl.col("Time").str.split(":").list.get(1).cast(pl.Int32),
+        )
+        .dt.epoch("ms")
+        .alias("timestamp"),
+    )
+
+
+def split_data(
+    df: pl.DataFrame, split_ratio: float, time_col: str
+) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame, pl.DataFrame]:
+    df_sorted = df.sort(by=time_col)
+
+    total_rows = len(df_sorted)
+    split_size = int(total_rows * (1 - split_ratio))
+
+    train_df = df_sorted.slice(0, split_size)
+    test_df = df_sorted.slice(split_size, total_rows)
+
+    return train_df, test_df
 
 
 def preprocess_data(df: pl.DataFrame) -> pl.DataFrame:
@@ -52,59 +123,9 @@ def preprocess_data(df: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def split_data(
-    df: pl.DataFrame, test_ratio=0.15, simul_ratio=0.1
-) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame, pl.DataFrame]:
-    df_sorted = df.sort(by="timestamp")
-
-    total_rows = len(df_sorted)
-    test_size = int(total_rows * test_ratio)
-    simul_size = int(total_rows * simul_ratio)
-    train_size = total_rows - (test_size + simul_size)
-
-    train_df = df_sorted.slice(0, train_size)
-    test_df = df_sorted.slice(train_size, test_size)
-    simul_df = df_sorted.slice(train_size + test_size, simul_size)
-
-    return train_df, test_df, simul_df
-
-
-raw_data_schema = pa.DataFrameSchema(
-    {
-        "User": pa.Column(int, pa.Check.ge(0)),
-        "Card": pa.Column(int, pa.Check.ge(0)),
-        "Year": pa.Column(int, pa.Check.between(1990, 2020)),
-        "Month": pa.Column(int, pa.Check.between(1, 12)),
-        "Day": pa.Column(int, pa.Check.between(1, 31)),
-        "Time": pa.Column(str, pa.Check.str_matches(r"^(?:[01]\d|2[0-3]):[0-5]\d$")),
-        "Amount": pa.Column(str, pa.Check.str_startswith("$")),
-        "Use Chip": pa.Column(str),
-        "Merchant Name": pa.Column(int),
-        "Merchant City": pa.Column(str),
-        "Merchant State": pa.Column(str, nullable=True),
-        "Zip": pa.Column(float, nullable=True),
-        "MCC": pa.Column(int),
-        "Errors?": pa.Column(str, nullable=True),
-        "Is Fraud?": pa.Column(str, pa.Check.isin("Yes", "No")),
-    },
-    strict=True,
-)
-
-
-prep_data_schema = pa.DataFrameSchema(
-    {
-        "user": pa.Column(int, pa.Check.ge(0)),
-        "card": pa.Column(int, pa.Check.ge(0)),
-        "timestamp": pa.Column(int, pa.Check.ge(0)),
-        "amount": pa.Column(float, pa.Check.between(-1000, 15000)),
-        "use_chip": pa.Column(str),
-        "merchant_name": pa.Column(int),
-        "merchant_city": pa.Column(str),
-        "merchant_state": pa.Column(str, nullable=True),
-        "zip": pa.Column(int, nullable=True),
-        "mcc": pa.Column(int),
-        "errors": pa.Column(str, nullable=True),
-        "is_fraud": pa.Column(int, pa.Check.isin(0, 1)),
-    },
-    strict=True,
-)
+def validate_data(df: pl.DataFrame, schema: pa.DataFrameSchema) -> str:
+    try:
+        schema.validate(df, lazy=True)
+        return "Ok"
+    except pa.errors.SchemaErrors as e:
+        return json.dumps(e.message, indent=2)

@@ -1,10 +1,10 @@
 import time
-import mlflow
-from mlflow import MlflowClient
 from contextlib import asynccontextmanager
-from pathlib import Path
 
+import mlflow
 from fastapi import FastAPI, HTTPException
+from feast import FeatureStore
+from mlflow import MlflowClient
 from pydantic import BaseModel
 
 MODEL_NAME = "fraud-model"
@@ -12,6 +12,9 @@ ALIAS = "champion"
 
 model = None
 model_version = None
+
+store = FeatureStore(repo_path="feature_repo/")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -38,6 +41,8 @@ app = FastAPI(
 
 
 class PredictionRequest(BaseModel):
+    user: str
+    card: str
     amount: float
 
 
@@ -58,7 +63,16 @@ def predict(payload: PredictionRequest):
     if model is None:
         raise HTTPException(status_code=503, detail="Model is not loaded.")
 
-    features = [[payload.amount]]
+    online_response = store.get_online_features(
+        features=[
+            "card_features:prev_calendar_day_sum",
+        ],
+        entity_rows=[
+            {"card_id": payload.user + "_" + payload.card},
+        ],
+    )
+    feature_dict = online_response.to_dict()
+    features = [[payload.amount, feature_dict["prev_calendar_day_sum"][0]]]
 
     start = time.perf_counter()
     probabilities = model.predict_proba(features)[0].tolist()
