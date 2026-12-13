@@ -16,6 +16,7 @@ SCHEMA = {
     "merchant_state": pl.String,
     "zip": pl.Int64,
     "mcc": pl.Int64,
+    "errors": pl.String,
     "is_fraud": pl.Int64,
 }
 

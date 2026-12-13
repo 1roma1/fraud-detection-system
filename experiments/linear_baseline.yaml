@@ -2,8 +2,13 @@ name: fraud-detection
 
 features:
   columns:
+    - hour
+    - is_chip
+    - is_swipe
+    - is_online
     - amount
-    - prev_calendar_day_sum
+    - prev_1d_sum
+    - prev_1d_cnt
 
 model:
   name: logreg
