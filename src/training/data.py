@@ -1,4 +1,5 @@
 import json
+from datetime import timedelta
 
 import kagglehub
 import pandera.polars as pa
@@ -84,6 +85,16 @@ def split_data(
     test_df = df_sorted.slice(split_size, total_rows)
 
     return train_df, test_df
+
+
+def split_periods(df: pl.DataFrame, gap_period: int, calib_period: int, test_period: int):
+    test_start = df["event_timestamp"].max() - timedelta(days=test_period)
+    calib_end = test_start - timedelta(days=gap_period)
+    calib_start = calib_end - timedelta(days=calib_period)
+    dev = df.filter(pl.col("event_timestamp") < (calib_start - timedelta(days=gap_period)))
+    calib = df.filter((pl.col("event_timestamp") >= calib_start) & (pl.col("event_timestamp") < calib_end))
+    test = df.filter(pl.col("event_timestamp") >= test_start)
+    return dev, calib, test
 
 
 def preprocess_data(df: pl.DataFrame) -> pl.DataFrame:

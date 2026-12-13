@@ -3,7 +3,7 @@ import argparse
 import polars as pl
 
 from src.training.config import ExperimentConfig
-from src.training.data import split_data
+from src.training.data import split_periods
 from src.training.experiment import Experiment
 from src.utils import load_yaml
 
@@ -27,9 +27,9 @@ if __name__ == "__main__":
     config = ExperimentConfig.model_validate(config_file)
 
     feat_df = pl.read_parquet(config.data.features_path)
-    train_df, test_df = split_data(
-        feat_df, split_ratio=config.data.test_ratio, time_col=config.features.timestamp
+    train_df, calib_df, test_df = split_periods(
+        feat_df, config.data.gap, config.data.calib, config.data.test
     )
 
     experiment = Experiment(config)
-    experiment.run_experiment(train_df, test_df)
+    experiment.run_experiment(train_df, calib_df, test_df)

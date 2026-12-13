@@ -24,7 +24,7 @@ class Experiment:
         self.trainer = Trainer(config)
         self.evaluator = Evaluator(config)
 
-    def run_experiment(self, train_df: pl.DataFrame, test_df: pl.DataFrame):
+    def run_experiment(self, train_df: pl.DataFrame, calib_df: pl.DataFrame, test_df: pl.DataFrame):
         mlflow.set_tracking_uri(self.config.tracking.uri)
 
         experiment = mlflow.set_experiment(

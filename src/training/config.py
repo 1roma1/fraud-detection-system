@@ -9,13 +9,14 @@ class DataConfig(BaseModel):
 
     raw_dataset_path: Path = Path("data/raw/raw_transactions.parquet")
     prep_dataset_path: Path = Path("data/prep/prep_transactions.parquet")
-    train_dataset_path: Path = Path("data/split/train_transactions.parquet")
-    test_dataset_path: Path = Path("data/split/test_transactions.parquet")
     simul_dataset_path: Path = Path("data/simul/simul_transactions.parquet")
     features_path: Path = Path("data/features/features.parquet")
 
-    test_ratio: float = Field(default=0.15, gt=0.0, lt=1.0)
-    simul_ratio: float = Field(default=0.1, gt=0.0, lt=1.0)
+    gap: int = 30
+    valid: int = 360
+    calib: int = 90
+    test: int = 90
+    n_folds: int = 5
 
 
 class ModelConfig(BaseModel):
