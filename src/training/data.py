@@ -72,20 +72,6 @@ def ingest_data(kaggle_dataset: str, kaggle_file_path: str) -> pl.DataFrame:
     return lf.collect()
 
 
-def create_timestamp(df: pl.DataFrame) -> pl.DataFrame:
-    return df.with_columns(
-        pl.datetime(
-            pl.col("Year"),
-            pl.col("Month"),
-            pl.col("Day"),
-            pl.col("Time").str.split(":").list.get(0).cast(pl.Int32),
-            pl.col("Time").str.split(":").list.get(1).cast(pl.Int32),
-        )
-        .dt.epoch("ms")
-        .alias("timestamp"),
-    )
-
-
 def split_data(
     df: pl.DataFrame, split_ratio: float, time_col: str
 ) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame, pl.DataFrame]:
