@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class DataConfig(BaseModel):
@@ -13,10 +13,10 @@ class DataConfig(BaseModel):
     features_path: Path = Path("data/features/features.parquet")
 
     gap: int = 30
-    valid: int = 360
+    valid: int = 90
     calib: int = 90
     test: int = 90
-    n_folds: int = 5
+    n_folds: int = 3
 
 
 class ModelConfig(BaseModel):

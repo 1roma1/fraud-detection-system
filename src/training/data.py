@@ -9,7 +9,10 @@ from kagglehub import KaggleDatasetAdapter
 SCHEMA = {
     "user": pl.Int64,
     "card": pl.Int64,
-    "timestamp": pl.Int64,
+    "year": pl.Int64,
+    "month": pl.Int64,
+    "day": pl.Int64,
+    "time": pl.String,
     "amount": pl.Float64,
     "use_chip": pl.String,
     "merchant_name": pl.Int64,
@@ -48,7 +51,10 @@ PREP_DATA_SCHEMA = pa.DataFrameSchema(
     {
         "user": pa.Column(int, pa.Check.ge(0)),
         "card": pa.Column(int, pa.Check.ge(0)),
-        "timestamp": pa.Column(int, pa.Check.ge(0)),
+        "year": pa.Column(int, pa.Check.ge(0)),
+        "month": pa.Column(int, pa.Check.ge(0)),
+        "day": pa.Column(int, pa.Check.ge(0)),
+        "time": pa.Column(str),
         "amount": pa.Column(float, pa.Check.between(-1000, 15000)),
         "use_chip": pa.Column(str),
         "merchant_name": pa.Column(int),
@@ -87,13 +93,17 @@ def split_data(
     return train_df, test_df
 
 
-def split_periods(df: pl.DataFrame, gap_period: int, calib_period: int, test_period: int):
-    test_start = df["event_timestamp"].max() - timedelta(days=test_period)
+def split_periods(
+    df: pl.DataFrame, gap_period: int, calib_period: int, test_period: int
+):
+    test_start = df["timestamp"].max() - timedelta(days=test_period)
     calib_end = test_start - timedelta(days=gap_period)
     calib_start = calib_end - timedelta(days=calib_period)
-    dev = df.filter(pl.col("event_timestamp") < (calib_start - timedelta(days=gap_period)))
-    calib = df.filter((pl.col("event_timestamp") >= calib_start) & (pl.col("event_timestamp") < calib_end))
-    test = df.filter(pl.col("event_timestamp") >= test_start)
+    dev = df.filter(pl.col("timestamp") < (calib_start - timedelta(days=gap_period)))
+    calib = df.filter(
+        (pl.col("timestamp") >= calib_start) & (pl.col("timestamp") < calib_end)
+    )
+    test = df.filter(pl.col("timestamp") >= test_start)
     return dev, calib, test
 
 
@@ -106,17 +116,7 @@ def preprocess_data(df: pl.DataFrame) -> pl.DataFrame:
             .str.replace("$", "", literal=True)
             .cast(pl.Float32)
             .round(2),
-            pl.datetime(
-                pl.col("year"),
-                pl.col("month"),
-                pl.col("day"),
-                pl.col("time").str.split(":").list.get(0).cast(pl.Int32),
-                pl.col("time").str.split(":").list.get(1).cast(pl.Int32),
-            )
-            .dt.epoch("ms")
-            .alias("timestamp"),
         )
-        .drop("year", "month", "day", "time")
         .cast(SCHEMA)
     )
 

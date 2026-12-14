@@ -45,6 +45,10 @@ def test_preprocess_data():
     required_cols = [
         "user",
         "card",
+        "year",
+        "month",
+        "day",
+        "time",
         "amount",
         "use_chip",
         "merchant_name",
@@ -54,11 +58,14 @@ def test_preprocess_data():
         "mcc",
         "errors",
         "is_fraud",
-        "timestamp",
     ]
     required_dtypes = [
         pl.Int64,
         pl.Int64,
+        pl.Int64,
+        pl.Int64,
+        pl.Int64,
+        pl.String,
         pl.Float64,
         pl.String,
         pl.Int64,
@@ -67,7 +74,6 @@ def test_preprocess_data():
         pl.Int64,
         pl.Int64,
         pl.String,
-        pl.Int64,
         pl.Int64,
     ]
 
