@@ -1,17 +1,49 @@
 name: fraud-detection
+seed: 121
 
 features:
   columns:
-    - hour
-    - is_chip
-    - is_swipe
-    - is_online
     - amount
-    - prev_1d_sum
-    - prev_1d_cnt
+    - amount_abs
+    - amount_log
+    - is_refund
+    - is_zero_amount
+    - month
+    - hour
+    - day_of_week
+    - is_weekend
+    - is_night
+    - card_count_1h
+    - card_sum_1h
+    - card_mean_1h
+    - card_count_24h
+    - card_sum_24h
+    - card_mean_24h
+    - card_count_7d
+    - card_sum_7d
+    - card_mean_7d
+    - card_count_30d
+    - card_sum_30d
+    - card_mean_30d
+    - user_count_1h
+    - user_sum_1h
+    - user_mean_1h
+    - user_count_24h
+    - user_sum_24h
+    - user_mean_24h
+    - user_count_7d
+    - user_sum_7d
+    - user_mean_7d
+    - user_count_30d
+    - user_sum_30d
+    - user_mean_30d
 
 model:
-  name: lgb
+  type: lightgbm
+  params: {max_rounds: 1000, early_stopping: 50}
 
 tracking:
   uri: http://127.0.0.1:5000/
+  experiment: fraud-detection
+
+hp_optimize: false

@@ -6,7 +6,7 @@ import numpy as np
 
 class BaseModel(ABC):
     @abstractmethod
-    def fit(self, features: np.ndarray, labels: np.ndarray):
+    def fit(self, features: np.ndarray, labels: np.ndarray, **kwargs):
         pass
 
     @abstractmethod
@@ -23,4 +23,8 @@ class BaseModel(ABC):
 
     @abstractmethod
     def load(self):
+        pass
+
+    @abstractmethod
+    def get_optimization_space(self):
         pass

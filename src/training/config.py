@@ -20,7 +20,8 @@ class DataConfig(BaseModel):
 
 
 class ModelConfig(BaseModel):
-    name: str
+    type: str
+    params: dict
     path: str = None
 
 
@@ -33,12 +34,21 @@ class FeaturesConfig(BaseModel):
 
 class TrackingConfig(BaseModel):
     uri: str
+    experiment: str
 
 
-class ExperimentConfig(BaseModel):
+class HPOConfig(BaseModel):
+    pass
+
+
+class TrainingConfig(BaseModel):
     name: str
+    seed: int
 
     data: DataConfig = DataConfig()
     features: FeaturesConfig
     model: ModelConfig
     tracking: TrackingConfig
+    # hpo: HPOConfig
+
+    hp_optimize: bool

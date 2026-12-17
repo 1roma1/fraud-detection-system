@@ -9,7 +9,7 @@ from src.training.models.base import BaseModel
 
 class LogregModel(BaseModel):
     def __init__(self):
-        self.model = LogisticRegression()
+        self.model = LogisticRegression(class_weight="balanced")
 
     def fit(self, features: np.ndarray, labels: np.ndarray):
         self.model.fit(features, labels)
