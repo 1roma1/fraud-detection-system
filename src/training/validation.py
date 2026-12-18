@@ -1,12 +1,11 @@
 import polars as pl
 from datetime import timedelta
 
-from sklearn.metrics import average_precision_score, roc_auc_score
+from sklearn.metrics import average_precision_score, roc_auc_score, log_loss
 
-from src.training.schemas import Dataset
+from src.training.schemas import Dataset, CVResults
 from src.training.interfaces import Model
 from src.training.config import DataConfig, FeaturesConfig
-
 
 
 class RollingFolds:
@@ -52,21 +51,30 @@ class RollingFolds:
             )
 
 
-def cross_validate(model: Model, folds: RollingFolds):
-    aps = []
-    roc_aucs = []
+def cross_validate(model: Model, folds: RollingFolds) -> CVResults:
+    lls, aps, roc_aucs, n_iters = [], [], [], []
 
     for i, (train_ds, val_ds) in enumerate(folds):
         model.fit(train_ds, val_ds)
         scores = model.predict(val_ds.features)
 
+        ll = log_loss(val_ds.labels, scores)
         ap = average_precision_score(val_ds.labels, scores)
         roc_auc = roc_auc_score(val_ds.labels, scores)
+        n_iter = model.get_n_iter()
 
-        print(f"{i}: {ap:.2f}, {roc_auc:.2f}")
+        print(
+            f"{i}| n_iter: {n_iter}, logloss: {ll:.2f}, average_prcision: {ap:.2f}, roc_auc: {roc_auc:.2f}"
+        )
 
+        lls.append(ll)
         aps.append(ap)
         roc_aucs.append(roc_auc)
+        n_iters.append(n_iter)
 
-
-
+    return CVResults(
+        logloss=round(sum(lls) / len(lls), 3),
+        average_precision=round(sum(aps) / len(aps), 3),
+        roc_auc=round(sum(roc_aucs) / len(roc_aucs), 3),
+        n_iter=int(sum(n_iters) / len(n_iters)),
+    )

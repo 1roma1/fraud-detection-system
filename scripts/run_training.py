@@ -23,13 +23,5 @@ if __name__ == "__main__":
     config_file = load_yaml(args["experiment"])
     config = TrainingConfig.model_validate(config_file)
 
-    # feat_df = pl.read_parquet(config.data.features_path)
-    # train_df, calib_df, test_df = split_periods(
-    #     feat_df, config.data.gap, config.data.calib, config.data.test
-    # )
-
     pipeline = build_training(config)
     pipeline.run()
-
-    # experiment = Experiment(config)
-    # experiment.run_experiment(train_df, calib_df, test_df)

@@ -105,18 +105,30 @@ class LightGBMModel:
 
     def fit(self, train: Dataset, valid: Dataset = None) -> None:
         dtrain = lgb.Dataset(train.features, train.labels)
+
+        if valid is not None:
+            valid_sets = [lgb.Dataset(valid.features, valid.labels, reference=dtrain)]
+            callbacks = [lgb.early_stopping(self.early_stopping, verbose=False)]
+        else:
+            valid_sets, callbacks = None, None
+
         self.booster = lgb.train(
             self.params,
             dtrain,
             self.max_rounds,
-            valid_sets=[lgb.Dataset(valid.features, valid.labels, reference=dtrain)],
-            callbacks=[lgb.early_stopping(self.early_stopping, verbose=False)],
+            valid_sets=valid_sets,
+            callbacks=callbacks,
         )
 
     def predict(self, X: np.ndarray) -> np.ndarray:
         if self.booster is None:
             raise RuntimeError("model is not fitted")
-        return self.booster.predict(X, raw_score=True)
+        return self.booster.predict(X)
 
-    def cv_fit(self, folds: RollingFolds):
-        pass
+    def get_n_iter(self) -> int:
+        if self.booster is None:
+            raise RuntimeError("model is not fitted")
+        return self.booster.best_iteration
+
+    def set_n_iter(self, n_iter: int) -> None:
+        self.max_rounds = n_iter

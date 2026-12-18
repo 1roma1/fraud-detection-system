@@ -10,9 +10,9 @@ ENTITIES = {"card": ["user", "card"], "user": ["user"]}
 def add_amount_features(df: pl.DataFrame | pl.LazyFrame) -> pl.DataFrame | pl.LazyFrame:
     """Add amount features, keeping the original columns."""
     return df.with_columns(
-        pl.col("amount").alias("amount"),
-        pl.col("amount").abs().alias("amount_abs"),
-        pl.col("amount").abs().log1p().alias("amount_log"),
+        pl.col("amount").alias("amount").cast(pl.Float32),
+        pl.col("amount").abs().alias("amount_abs").cast(pl.Float32),
+        pl.col("amount").abs().log1p().alias("amount_log").cast(pl.Float32),
         (pl.col("amount") < 0).cast(pl.Int8).alias("is_refund"),
         (pl.col("amount") == 0).cast(pl.Int8).alias("is_zero_amount"),
     )

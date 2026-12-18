@@ -1,19 +1,30 @@
+from dataclasses import asdict
+
 import polars as pl
 
 from src.training.schemas import Dataset
-from src.training.interfaces import ModelFactory, Tracker, Tuner, Model
+from src.training.interfaces import ModelFactory, Tracker, Tuner, Model, Evaluator
 from src.training.data import split_periods
 from src.training.config import DataConfig, FeaturesConfig
 from src.training.validation import RollingFolds, cross_validate
 
 
 class TrainingPipeline:
-
-    def __init__(self, source: pl.DataFrame, model_factory: ModelFactory, tracker: Tracker, tuner: Tuner,  data_config: DataConfig, feature_config: FeaturesConfig):
+    def __init__(
+        self,
+        source: pl.DataFrame,
+        model_factory: ModelFactory,
+        tracker: Tracker,
+        tuner: Tuner,
+        evaluator: Evaluator,
+        data_config: DataConfig,
+        feature_config: FeaturesConfig,
+    ):
         self.source = source
         self.model_factory = model_factory
         self.tracker = tracker
         self.tuner = tuner
+        self.evaluator = evaluator
 
         self.data_config = data_config
         self.feature_config = feature_config
@@ -30,36 +41,37 @@ class TrainingPipeline:
 
     def _run(self):
         train_df, calib_df, test_df = split_periods(
-            self.source, self.data_config.gap, self.data_config.calib, self.data_config.test
+            self.source,
+            self.data_config.gap,
+            self.data_config.calib,
+            self.data_config.test,
         )
-        train_ds = Dataset(features=train_df[self.feature_config.columns], labels=train_df[self.feature_config.target])
-        calib_ds = Dataset(features=calib_df[self.feature_config.columns], labels=calib_df[self.feature_config.target])
-        test_ds = Dataset(features=test_df[self.feature_config.columns], labels=test_df[self.feature_config.target])
+        train_ds = Dataset(
+            features=train_df[self.feature_config.columns],
+            labels=train_df[self.feature_config.target],
+        )
+        calib_ds = Dataset(
+            features=calib_df[self.feature_config.columns],
+            labels=calib_df[self.feature_config.target],
+        )
+        test_ds = Dataset(
+            features=test_df[self.feature_config.columns],
+            labels=test_df[self.feature_config.target],
+        )
+
 
         folds = RollingFolds(train_df, self.data_config, self.feature_config)
 
-        params = self.tuner.tune(self.model_factory, [])
+        params = self.tuner.tune(self.model_factory, folds)
         model = self.model_factory(params)
-        result = cross_validate(model, folds)
+        cv_result = cross_validate(model, folds)
 
-        # model.fit(split.train, split.valid)
+        model.set_n_iter(cv_result.n_iter)
+        model.fit(train_ds)
 
-        # raw = model.predict(split.valid.X)
-        # self.calibrator.fit(raw, split.valid.y)
-        # bundle = ModelBundle(
-        #     model=model, calibrator=self.calibrator,
-        #     threshold=self.evaluator.threshold(self.calibrator.transform(raw)),
-        #     columns=self.features.columns, feature_groups=self.features.names,
-        #     params=params, data_version=data_version)
+        eval_result = self.evaluator.evaluate(model, test_ds)
 
-        # report = self.evaluator.evaluate(bundle, split.test)
-        # champion = self.registry.champion()
-        # # the champion's columns must also exist in this feature frame
-        # baseline = self.evaluator.evaluate(champion, split.test) if champion else None
+        self.tracker.log_params(params)
+        self.tracker.log_metrics({f"val_{k}": v for k, v in asdict(cv_result).items()})
+        self.tracker.log_metrics({f"test_{k}": v for k, v in asdict(eval_result).items()})
 
-        # self.tracker.log_params(params)
-        # self.tracker.log_metrics(report)
-        # saved = self.registry.save(bundle)
-        # if self.gate.passes(report, baseline):
-        #     self.registry.promote(saved)
-        # return report        

@@ -13,10 +13,10 @@ class DataConfig(BaseModel):
     features_path: Path = Path("data/features/features.parquet")
 
     gap: int = 30
-    valid: int = 90
+    valid: int = 120
     calib: int = 90
     test: int = 90
-    n_folds: int = 3
+    n_folds: int = 2
 
 
 class ModelConfig(BaseModel):
@@ -37,8 +37,10 @@ class TrackingConfig(BaseModel):
     experiment: str
 
 
-class HPOConfig(BaseModel):
-    pass
+class TuningConfig(BaseModel):
+    type: str
+    trials: int
+    space: dict
 
 
 class TrainingConfig(BaseModel):
@@ -49,6 +51,4 @@ class TrainingConfig(BaseModel):
     features: FeaturesConfig
     model: ModelConfig
     tracking: TrackingConfig
-    # hpo: HPOConfig
-
-    hp_optimize: bool
+    tuning: TuningConfig
