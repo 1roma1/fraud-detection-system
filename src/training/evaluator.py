@@ -1,15 +1,12 @@
-from dataclasses import dataclass
-
 import numpy as np
-import polars as pl
 from sklearn.metrics import average_precision_score, log_loss, roc_auc_score
 
-from src.training.interfaces import Model
+from src.training.bundle import ModelBundle
 from src.training.schemas import Dataset, EvaluationResult
 
 
 class Evaluator:
-    def evaluate(self, model: Model, dataset: Dataset) -> EvaluationResult:
+    def evaluate(self, model: ModelBundle, dataset: Dataset) -> EvaluationResult:
 
         pred_probs = model.predict(dataset.features)
 

@@ -1,11 +1,11 @@
-import polars as pl
 from datetime import timedelta
 
-from sklearn.metrics import average_precision_score, roc_auc_score, log_loss
+import polars as pl
+from sklearn.metrics import average_precision_score, log_loss, roc_auc_score
 
-from src.training.schemas import Dataset, CVResults
-from src.training.interfaces import Model
 from src.training.config import DataConfig, FeaturesConfig
+from src.training.interfaces import Model
+from src.training.schemas import CVResults, Dataset
 
 
 class RollingFolds:

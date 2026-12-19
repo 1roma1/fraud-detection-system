@@ -1,8 +1,8 @@
 import argparse
 
 from src.training.config import TrainingConfig
-from src.utils import load_yaml
 from src.training.factory import build_training
+from src.utils import load_yaml
 
 
 def get_args():

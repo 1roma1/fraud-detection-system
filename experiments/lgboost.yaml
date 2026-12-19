@@ -44,7 +44,7 @@ model:
 
 tuning:
   type: optuna
-  trials: 15
+  trials: 3
   space:
     num_leaves: {type: int, low: 7, high: 63}
     learning_rate: {type: float, low: 0.005, high: 0.1, log: true}
